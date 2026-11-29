@@ -3,9 +3,7 @@ package com.example.meme30.ui.screens
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.SharedTransitionScope.OverlayClip
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +12,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
@@ -27,7 +26,9 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,10 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.meme30.Routes
 import com.example.meme30.data.BackendApi
 import com.example.meme30.data.Meme
-import com.example.meme30.Routes
 import com.example.meme30.ui.components.RemoteImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -59,11 +61,11 @@ internal class MemesScreenState {
     val hasMore = mutableStateOf(true)
     val reloadKey = mutableIntStateOf(0)
     val initialLoadComplete = mutableStateOf(false)
+    var gridFirstVisibleItemIndex = 0
+    var gridFirstVisibleItemScrollOffset = 0
 }
 
-@OptIn(
-    ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class,
-)
+@OptIn( ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MemesScreen(
     screenState: MemesScreenState,
@@ -125,6 +127,30 @@ internal fun MemesScreen(
         }
     }
 
+    val gridState = rememberLazyGridState(
+        initialFirstVisibleItemIndex = screenState.gridFirstVisibleItemIndex,
+        initialFirstVisibleItemScrollOffset = screenState.gridFirstVisibleItemScrollOffset
+    )
+
+    DisposableEffect(gridState) {
+        onDispose {
+            screenState.gridFirstVisibleItemIndex = gridState.firstVisibleItemIndex
+            screenState.gridFirstVisibleItemScrollOffset =
+                gridState.firstVisibleItemScrollOffset
+        }
+    }
+
+    val isHeaderCollapsed by remember {
+        derivedStateOf {
+            gridState.lastScrolledForward || !gridState.canScrollForward
+        }
+    }
+
+    val memeHeaderHeight by animateDpAsState(
+        targetValue =  if (isHeaderCollapsed) 0.dp else 100.dp,
+        label = "memeHeaderHeight"
+    )
+
     LaunchedEffect(reloadKey) {
         if (initialLoadComplete) return@LaunchedEffect
         animatedVisibilityScope.awaitEnterTransition()
@@ -157,23 +183,7 @@ internal fun MemesScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 16.dp)
-        ) {
-            Text(
-                text = "Meme Gallery",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "A little laugh goes a long way.",
-                modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        MemeHeader(memeHeaderHeight)
 
         when {
             loadingInitialPage -> Box(
@@ -212,6 +222,7 @@ internal fun MemesScreen(
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
+                state = gridState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -276,10 +287,31 @@ internal fun MemesScreen(
     }
 }
 
-private const val INITIAL_VISIBLE_MEMES = 6
-private const val MEMES_PER_BATCH = 6
+@Composable
+private fun MemeHeader(headerHeight: Dp) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(headerHeight)
+            .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 16.dp)
+    ) {
+        Text(
+            text = "Meme Gallery",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "A little laugh goes a long way.",
+            modifier = Modifier.padding(top = 4.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+private const val INITIAL_VISIBLE_MEMES = 10
+private const val MEMES_PER_BATCH = 10
+
 @Composable
 private fun MemeCard(
     meme: Meme,

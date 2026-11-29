@@ -7,15 +7,16 @@ import android.util.LruCache
 import com.example.meme30.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.net.URLEncoder
-import org.json.JSONObject
 
 data class Meme(
     val id: String,
@@ -39,6 +40,9 @@ object BackendApi {
         override fun sizeOf(key: String, bitmap: Bitmap): Int =
             bitmap.byteCount / 1024
     }
+    private val videoListLock = kotlinx.coroutines.sync.Mutex()
+    @Volatile
+    private var cachedVideos: List<Video>? = null
 
     const val MEME_PAGE_SIZE = 20
 
@@ -86,16 +90,20 @@ object BackendApi {
     }
 
     suspend fun getVideos(): List<Video> = withContext(Dispatchers.IO) {
-        val response = get("$baseUrl/videos?n=0")
-        val items = JSONArray(response)
-        List(items.length()) { index ->
-            val item = items.getJSONObject(index)
-            Video(
-                id = item.getString("id"),
-                title = item.getString("ime"),
-                channelId = item.getString("id_kanala"),
-                creator = item.getString("name")
-            )
+        cachedVideos?.let { return@withContext it }
+        videoListLock.withLock {
+            cachedVideos?.let { return@withLock it }
+            val response = get("$baseUrl/videos?n=0")
+            val items = JSONArray(response)
+            List(items.length()) { index ->
+                val item = items.getJSONObject(index)
+                Video(
+                    id = item.getString("id"),
+                    title = item.getString("ime"),
+                    channelId = item.getString("id_kanala"),
+                    creator = item.getString("name")
+                )
+            }.also { cachedVideos = it }
         }
     }
 

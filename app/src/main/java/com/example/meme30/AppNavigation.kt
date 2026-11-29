@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.example.meme30.ui.screens.HomeScreen
+import com.example.meme30.ui.screens.HomeScreenState
 import com.example.meme30.ui.screens.MemeDetailScreen
 import com.example.meme30.ui.screens.MemesScreenState
 import com.example.meme30.ui.screens.MemesScreen
@@ -99,7 +100,6 @@ private fun exitPage(
 }
 
 @Composable
-@OptIn(ExperimentalSharedTransitionApi::class)
 fun AppNavigation(
     navController: NavHostController
 ) {
@@ -109,6 +109,7 @@ fun AppNavigation(
             .clipToBounds()
     ) {
         val sharedTransitionScope = this
+        val homeScreenState = remember { HomeScreenState() }
         val memesScreenState = remember { MemesScreenState() }
         NavHost(
             navController = navController,
@@ -145,7 +146,8 @@ fun AppNavigation(
             composable(Routes.HOME) {
                 HomeScreen(
                     navController = navController,
-                    animatedVisibilityScope = this
+                    animatedVisibilityScope = this,
+                    screenState = homeScreenState
                 )
             }
 

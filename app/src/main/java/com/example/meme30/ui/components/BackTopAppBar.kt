@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import com.example.meme30.R
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackTopAppBar(
     onBack: () -> Unit,
