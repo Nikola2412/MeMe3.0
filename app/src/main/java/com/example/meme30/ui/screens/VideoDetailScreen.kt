@@ -1,6 +1,5 @@
 package com.example.meme30.ui.screens
 
-import android.net.Uri
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.background
@@ -14,15 +13,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import com.example.meme30.data.BackendApi
 import com.example.meme30.ui.components.BackTopAppBar
 
@@ -66,7 +66,7 @@ fun VideoDetailScreen(
                             playbackError = "Could not play this video."
                             true
                         }
-                        view.setVideoURI(Uri.parse(BackendApi.videoStreamUrl(videoId)))
+                        view.setVideoURI(BackendApi.videoStreamUrl(videoId).toUri())
                         view.setOnPreparedListener { it.start() }
                     }
                 }
