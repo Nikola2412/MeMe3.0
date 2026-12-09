@@ -26,12 +26,12 @@
           </targets>
         </DialogSelection>
       </SelectionState>
-      <SelectionState runConfigName="unitTest">
+      <SelectionState runConfigName="androidTest">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-10-31T21:12:59.366863700Z">
+        <DropdownSelection timestamp="2026-11-29T19:32:16.990415800Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="Wireless" identifier="serviceName=adb-RZCX40WXV5D-iiO0pt" />
+              <DeviceId pluginId="Wireless" identifier="serviceName=adb-RZCX40WXV5D-xyoN9V" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -52,10 +52,10 @@
       </SelectionState>
       <SelectionState runConfigName="main">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-10-31T21:12:59.366863700Z">
+        <DropdownSelection timestamp="2026-11-29T19:32:16.990415800Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="Wireless" identifier="serviceName=adb-RZCX40WXV5D-iiO0pt" />
+              <DeviceId pluginId="Wireless" identifier="serviceName=adb-RZCX40WXV5D-xyoN9V" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -74,12 +74,12 @@
           </targets>
         </DialogSelection>
       </SelectionState>
-      <SelectionState runConfigName="androidTest">
+      <SelectionState runConfigName="unitTest">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-10-31T21:12:59.366863700Z">
+        <DropdownSelection timestamp="2026-11-29T19:32:16.990415800Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="Wireless" identifier="serviceName=adb-RZCX40WXV5D-iiO0pt" />
+              <DeviceId pluginId="Wireless" identifier="serviceName=adb-RZCX40WXV5D-xyoN9V" />
             </handle>
           </Target>
         </DropdownSelection>
