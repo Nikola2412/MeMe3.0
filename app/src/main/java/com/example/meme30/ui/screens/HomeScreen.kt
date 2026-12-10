@@ -1,7 +1,9 @@
 package com.example.meme30.ui.screens
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,7 +116,11 @@ internal fun HomeScreen(
 
     val homeHeaderHeight by animateDpAsState(
         targetValue =  if (isHeaderCollapsed) 0.dp else 60.dp,
-        label = "homeHeaderHeight"
+        label = "homeHeaderHeight",
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessVeryLow
+        )
     )
 
 

@@ -3,6 +3,7 @@ package com.example.meme30.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -26,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -100,8 +103,8 @@ fun BottomNavigation(
                 val iconScale by animateFloatAsState(
                     targetValue = if (selected) 1.15f else 1f,
                     animationSpec = spring(
-                        dampingRatio = 0.55f,
-                        stiffness = 400f
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessVeryLow
                     ),
                     label = "iconScale"
                 )
@@ -109,8 +112,8 @@ fun BottomNavigation(
                 val iconSize by animateDpAsState(
                     targetValue = if (selected) 27.dp else 24.dp,
                     animationSpec = spring(
-                        dampingRatio = 0.7f,
-                        stiffness = 400f
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessVeryLow
                     ),
                     label = "iconSize"
                 )

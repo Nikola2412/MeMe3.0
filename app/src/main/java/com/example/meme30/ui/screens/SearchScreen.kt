@@ -3,7 +3,9 @@ package com.example.meme30.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -87,12 +89,16 @@ fun SearchScreen(
     }
     val searchFieldHorizontalPadding by animateDpAsState(
         targetValue = if (isHeaderCollapsed) 4.dp else 30.dp,
-        label = "searchFieldHorizontalPadding"
+        label = "searchFieldHorizontalPadding",
     )
 
     val searchFieldVerticalPadding by animateDpAsState(
         targetValue = if (isHeaderCollapsed) 4.dp else 12.dp,
-        label = "searchFieldPadding"
+        label = "searchFieldPadding",
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessVeryLow
+        )
     )
     val searchFieldHeight by animateDpAsState(
         targetValue =  if (isHeaderCollapsed) 50.dp else 65.dp,
