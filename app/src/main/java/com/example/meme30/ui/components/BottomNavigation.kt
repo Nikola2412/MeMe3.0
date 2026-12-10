@@ -13,6 +13,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +41,7 @@ private data class NavItem(
 )
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun BottomNavigation(
     navController: NavHostController
 ) {
@@ -64,7 +68,8 @@ fun BottomNavigation(
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val isVisible = items.any { currentRoute == it.screen.route }
+    val isImeVisible = WindowInsets.isImeVisible
+    val isVisible = !isImeVisible && items.any { currentRoute == it.screen.route }
 
     AnimatedVisibility(
         visible = isVisible,
