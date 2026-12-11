@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.meme30.ui.components.BottomNavigation
 import com.example.meme30.ui.components.LocalNetworkPermissionGate
@@ -26,11 +32,23 @@ class MainActivity : ComponentActivity() {
             MeMe30Theme {
                 LocalNetworkPermissionGate {
                     val navController = rememberNavController()
+                    var isBottomBarVisible by remember { mutableStateOf(true) }
+                    val backStackEntry by navController.currentBackStackEntryAsState()
+                    val currentRoute = backStackEntry?.destination?.route
+
+                    LaunchedEffect(currentRoute) {
+                        if (currentRoute != Routes.HOME && currentRoute != Routes.MEMES) {
+                            isBottomBarVisible = true
+                        }
+                    }
 
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         bottomBar = {
-                            BottomNavigation(navController)
+                            BottomNavigation(
+                                navController = navController,
+                                isScrollVisible = isBottomBarVisible
+                            )
                         }
                     ) { innerPadding ->
                         Box(
@@ -40,7 +58,12 @@ class MainActivity : ComponentActivity() {
                                 .consumeWindowInsets(innerPadding)
                                 .navigationBarsPadding()
                         ) {
-                            AppNavigation(navController)
+                            AppNavigation(
+                                navController = navController,
+                                onBottomBarVisibilityChange = {
+                                    isBottomBarVisible = it
+                                }
+                            )
                         }
                     }
                 }

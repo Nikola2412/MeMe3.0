@@ -101,7 +101,8 @@ private fun exitPage(
 
 @Composable
 fun AppNavigation(
-    navController: NavHostController
+    navController: NavHostController,
+    onBottomBarVisibilityChange: (Boolean) -> Unit
 ) {
     SharedTransitionLayout(
         modifier = Modifier
@@ -147,7 +148,8 @@ fun AppNavigation(
                 HomeScreen(
                     navController = navController,
                     animatedVisibilityScope = this,
-                    screenState = homeScreenState
+                    screenState = homeScreenState,
+                    onBottomBarVisibilityChange = onBottomBarVisibilityChange
                 )
             }
 
@@ -166,7 +168,8 @@ fun AppNavigation(
                         navController.navigate(Routes.memeDetail(meme))
                     },
                     sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    onBottomBarVisibilityChange = onBottomBarVisibilityChange
                 )
             }
 

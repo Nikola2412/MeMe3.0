@@ -79,7 +79,8 @@ internal class HomeScreenState {
 internal fun HomeScreen(
     navController: NavHostController,
     animatedVisibilityScope: AnimatedVisibilityScope,
-    screenState: HomeScreenState
+    screenState: HomeScreenState,
+    onBottomBarVisibilityChange: (Boolean) -> Unit
 ) {
     var videos by screenState.videos
     var loading by screenState.loading
@@ -112,6 +113,15 @@ internal fun HomeScreen(
         derivedStateOf {
             listState.lastScrolledForward || !listState.canScrollForward
         }
+    }
+    val isScrollingDown by remember {
+        derivedStateOf { 
+            listState.lastScrolledForward 
+        }
+    }
+
+    LaunchedEffect(isScrollingDown) {
+        onBottomBarVisibilityChange(!isScrollingDown)
     }
 
     val homeHeaderHeight by animateDpAsState(

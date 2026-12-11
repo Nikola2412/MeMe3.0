@@ -73,7 +73,8 @@ internal fun MemesScreen(
     screenState: MemesScreenState,
     onMemeClick: (Meme) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    onBottomBarVisibilityChange: (Boolean) -> Unit
 ) {
     var memes by screenState.memes
     var visibleMemeCount by screenState.visibleMemeCount
@@ -146,6 +147,13 @@ internal fun MemesScreen(
         derivedStateOf {
             gridState.lastScrolledForward || !gridState.canScrollForward
         }
+    }
+    val isScrollingDown by remember {
+        derivedStateOf { gridState.lastScrolledForward }
+    }
+
+    LaunchedEffect(isScrollingDown) {
+        onBottomBarVisibilityChange(!isScrollingDown)
     }
 
     val memeHeaderHeight by animateDpAsState(

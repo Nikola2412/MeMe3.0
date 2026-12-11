@@ -46,7 +46,8 @@ private data class NavItem(
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun BottomNavigation(
-    navController: NavHostController
+    navController: NavHostController,
+    isScrollVisible: Boolean
 ) {
     val items = listOf(
         NavItem(
@@ -72,7 +73,8 @@ fun BottomNavigation(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val isImeVisible = WindowInsets.isImeVisible
-    val isVisible = !isImeVisible && items.any { currentRoute == it.screen.route }
+    val isVisible =
+        !isImeVisible && isScrollVisible && items.any { currentRoute == it.screen.route }
 
     AnimatedVisibility(
         visible = isVisible,
