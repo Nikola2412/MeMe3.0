@@ -6,7 +6,9 @@ plugins {
 android {
     namespace = "com.example.meme30"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     val backendBaseUrl = providers.gradleProperty("MEME_BACKEND_URL")
