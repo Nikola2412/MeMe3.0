@@ -12,10 +12,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -25,8 +25,8 @@ import androidx.navigation.navDeepLink
 import com.example.meme30.ui.screens.HomeScreen
 import com.example.meme30.ui.screens.HomeScreenState
 import com.example.meme30.ui.screens.MemeDetailScreen
-import com.example.meme30.ui.screens.MemesScreenState
 import com.example.meme30.ui.screens.MemesScreen
+import com.example.meme30.ui.screens.MemesScreenState
 import com.example.meme30.ui.screens.SearchScreen
 import com.example.meme30.ui.screens.SettingsScreen
 import com.example.meme30.ui.screens.UserScreen
@@ -46,7 +46,7 @@ private fun routeIndex(route: String?): Int? =
         Routes.SETTINGS -> 4
         Routes.MEME_DETAIL.substringBefore("/") -> 5
         Routes.VIDEO_DETAIL.substringBefore("/") -> 6
-        else -> 0
+        else -> null
     }
 
 private fun enterPage(
@@ -99,6 +99,7 @@ private fun exitPage(
     )
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavigation(
     navController: NavHostController,
@@ -110,11 +111,20 @@ fun AppNavigation(
             .clipToBounds()
     ) {
         val sharedTransitionScope = this
-        val homeScreenState = remember { HomeScreenState() }
-        val memesScreenState = remember { MemesScreenState() }
+
+        val homeScreenState = remember {
+            HomeScreenState()
+        }
+
+        val memesScreenState = remember {
+            MemesScreenState()
+        }
+
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
+
+            // Forward navigation
             enterTransition = {
                 enterPage(
                     initialState.destination.route,
@@ -122,6 +132,7 @@ fun AppNavigation(
                     EnterTransition.None
                 )
             },
+
             exitTransition = {
                 exitPage(
                     initialState.destination.route,
@@ -129,6 +140,8 @@ fun AppNavigation(
                     ExitTransition.None
                 )
             },
+
+            // Regular back navigation
             popEnterTransition = {
                 enterPage(
                     initialState.destination.route,
@@ -136,7 +149,25 @@ fun AppNavigation(
                     EnterTransition.None
                 )
             },
+
             popExitTransition = {
+                exitPage(
+                    initialState.destination.route,
+                    targetState.destination.route,
+                    ExitTransition.None
+                )
+            },
+
+            // Predictive back navigation
+            predictivePopEnterTransition = {
+                enterPage(
+                    initialState.destination.route,
+                    targetState.destination.route,
+                    EnterTransition.None
+                )
+            },
+
+            predictivePopExitTransition = {
                 exitPage(
                     initialState.destination.route,
                     targetState.destination.route,
@@ -144,12 +175,14 @@ fun AppNavigation(
                 )
             }
         ) {
+
             composable(Routes.HOME) {
                 HomeScreen(
                     navController = navController,
                     animatedVisibilityScope = this,
                     screenState = homeScreenState,
-                    onBottomBarVisibilityChange = onBottomBarVisibilityChange
+                    onBottomBarVisibilityChange =
+                        onBottomBarVisibilityChange
                 )
             }
 
@@ -161,30 +194,40 @@ fun AppNavigation(
             }
 
             composable(Routes.MEMES) {
-                val animatedVisibilityScope = this
                 MemesScreen(
                     screenState = memesScreenState,
                     onMemeClick = { meme ->
-                        navController.navigate(Routes.memeDetail(meme))
+                        navController.navigate(
+                            Routes.memeDetail(meme)
+                        )
                     },
                     sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    onBottomBarVisibilityChange = onBottomBarVisibilityChange
+                    animatedVisibilityScope = this,
+                    onBottomBarVisibilityChange =
+                        onBottomBarVisibilityChange
                 )
             }
 
             composable(Routes.USER) {
-                UserScreen(navController = navController)
+                UserScreen(
+                    navController = navController
+                )
             }
 
             composable(Routes.SETTINGS) {
-                SettingsScreen(onBack = { navController.popBackStack() })
+                SettingsScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
             }
 
             composable(
                 route = Routes.MEME_DETAIL,
                 arguments = listOf(
-                    navArgument("memeId") { type = NavType.StringType },
+                    navArgument("memeId") {
+                        type = NavType.StringType
+                    },
                     navArgument("creator") {
                         type = NavType.StringType
                         defaultValue = ""
@@ -197,20 +240,31 @@ fun AppNavigation(
                     }
                 )
             ) { entry ->
-                val animatedVisibilityScope = this
+
                 MemeDetailScreen(
-                    memeId = entry.arguments?.getString("memeId").orEmpty(),
-                    creator = entry.arguments?.getString("creator").orEmpty(),
-                    onBack = { navController.popBackStack() },
+                    memeId = entry.arguments
+                        ?.getString("memeId")
+                        .orEmpty(),
+
+                    creator = entry.arguments
+                        ?.getString("creator")
+                        .orEmpty(),
+
+                    onBack = {
+                        navController.popBackStack()
+                    },
+
                     sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope
+                    animatedVisibilityScope = this
                 )
             }
 
             composable(
                 route = Routes.VIDEO_DETAIL,
                 arguments = listOf(
-                    navArgument("videoId") { type = NavType.StringType },
+                    navArgument("videoId") {
+                        type = NavType.StringType
+                    },
                     navArgument("title") {
                         type = NavType.StringType
                         defaultValue = ""
@@ -221,11 +275,23 @@ fun AppNavigation(
                     }
                 )
             ) { entry ->
+
                 VideoDetailScreen(
-                    videoId = entry.arguments?.getString("videoId").orEmpty(),
-                    title = entry.arguments?.getString("title").orEmpty(),
-                    creator = entry.arguments?.getString("creator").orEmpty(),
-                    onBack = { navController.popBackStack() }
+                    videoId = entry.arguments
+                        ?.getString("videoId")
+                        .orEmpty(),
+
+                    title = entry.arguments
+                        ?.getString("title")
+                        .orEmpty(),
+
+                    creator = entry.arguments
+                        ?.getString("creator")
+                        .orEmpty(),
+
+                    onBack = {
+                        navController.popBackStack()
+                    }
                 )
             }
         }
