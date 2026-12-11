@@ -32,7 +32,7 @@ android {
                 isMinifyEnabled = true
                 isShrinkResources = true
                 //this is fucked
-                enable = false
+                enable = true
                 //packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
