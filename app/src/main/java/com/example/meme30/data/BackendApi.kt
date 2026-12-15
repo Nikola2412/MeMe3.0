@@ -33,8 +33,8 @@ data class Video(
 
 object BackendApi {
     private val baseUrl = BuildConfig.BACKEND_BASE_URL.trim().trimEnd('/')
-    private val memeImageRequests = Semaphore(permits = 2)
-    private val memeImageCache = object : LruCache<String, Bitmap>(
+    private val imageRequests = Semaphore(permits = 2)
+    private val imageCache = object : LruCache<String, Bitmap>(
         (Runtime.getRuntime().maxMemory() / 16 / 1024).toInt()
     ) {
         override fun sizeOf(key: String, bitmap: Bitmap): Int =
@@ -108,37 +108,30 @@ object BackendApi {
     }
 
     suspend fun getMemeImage(memeId: String, maxDimensionPx: Int = 480): Bitmap =
-        withContext(Dispatchers.IO) {
-            val cacheKey = "$memeId:$maxDimensionPx"
-            memeImageCache.get(cacheKey)?.let { return@withContext it }
-
-            memeImageRequests.withPermit {
-                memeImageCache.get(cacheKey)?.let { return@withPermit it }
-
-                val encodedId = Uri.encode(memeId)
-                val bytes = getBytes("$baseUrl/id_memea=$encodedId")
-                val bounds = BitmapFactory.Options().apply {
-                    inJustDecodeBounds = true
-                }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                val options = BitmapFactory.Options().apply {
-                    inSampleSize = calculateInSampleSize(
-                        width = bounds.outWidth,
-                        height = bounds.outHeight,
-                        maxDimensionPx = maxDimensionPx
-                    )
-                }
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-                    ?: throw IOException("The backend returned an invalid meme image.")
-                memeImageCache.put(cacheKey, bitmap)
-                bitmap
-            }
-        }
+        getCachedImage(
+            cacheKey = "$memeId:$maxDimensionPx",
+            imageUrl = getMemeUrl(memeId),
+            maxDimensionPx = maxDimensionPx,
+            errorMessage = "The backend returned an invalid meme image."
+        )
 
     fun getCachedMemeImage(
         memeId: String,
         maxDimensionPx: Int = 480
-    ): Bitmap? = memeImageCache.get("$memeId:$maxDimensionPx")
+    ): Bitmap? = imageCache.get("$memeId:$maxDimensionPx")
+
+    suspend fun getVideoThumbnail(videoId: String, maxDimensionPx: Int = 640): Bitmap =
+        getCachedImage(
+            cacheKey = "video-thumbnail:$videoId:$maxDimensionPx",
+            imageUrl = "$baseUrl/thubnails/${Uri.encode(videoId)}.jpg",
+            maxDimensionPx = maxDimensionPx,
+            errorMessage = "The backend returned an invalid video thumbnail."
+        )
+
+    fun getCachedVideoThumbnail(
+        videoId: String,
+        maxDimensionPx: Int = 640
+    ): Bitmap? = imageCache.get("video-thumbnail:$videoId:$maxDimensionPx")
 
     fun videoStreamUrl(videoId: String): String {
         val encodedId = Uri.encode(videoId)
@@ -147,6 +140,35 @@ object BackendApi {
 
     private fun get(path: String): String =
         String(getBytes(path), StandardCharsets.UTF_8)
+
+    private suspend fun getCachedImage(
+        cacheKey: String,
+        imageUrl: String,
+        maxDimensionPx: Int,
+        errorMessage: String
+    ): Bitmap = withContext(Dispatchers.IO) {
+        imageCache.get(cacheKey)?.let { return@withContext it }
+
+        imageRequests.withPermit {
+            imageCache.get(cacheKey)?.let { return@withPermit it }
+            val bytes = getBytes(imageUrl)
+            val bounds = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = calculateInSampleSize(
+                    width = bounds.outWidth,
+                    height = bounds.outHeight,
+                    maxDimensionPx = maxDimensionPx
+                )
+            }
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                ?: throw IOException(errorMessage)
+            imageCache.put(cacheKey, bitmap)
+            bitmap
+        }
+    }
 
     private fun calculateInSampleSize(
         width: Int,

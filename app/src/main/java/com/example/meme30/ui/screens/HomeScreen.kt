@@ -1,10 +1,13 @@
 package com.example.meme30.ui.screens
 
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -42,7 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,13 +63,6 @@ import com.example.meme30.data.Video
 import kotlinx.coroutines.CancellationException
 import org.json.JSONException
 import java.io.IOException
-
-private val thumbnailPalettes = listOf(
-    listOf(Color(0xFF512DA8), Color(0xFFEC407A)),
-    listOf(Color(0xFF00695C), Color(0xFF26A69A)),
-    listOf(Color(0xFF1565C0), Color(0xFF42A5F5)),
-    listOf(Color(0xFFEF6C00), Color(0xFFFFCA28))
-)
 
 internal class HomeScreenState {
     val videos = mutableStateOf<List<Video>>(emptyList())
@@ -180,11 +178,11 @@ internal fun HomeScreen(
                 state = listState,
                 contentPadding = PaddingValues(
                     start = 16.dp,
-                    top = 8.dp,
+                    top = 12.dp,
                     end = 16.dp,
                     bottom = 24.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(22.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(videos, key = { it.id }) { video ->
                     VideoCard(video) {
@@ -224,45 +222,54 @@ private fun HomeHeader(navController: NavHostController, homeHeaderHeight: Dp) {
 
 @Composable
 internal fun VideoCard(video: Video, onClick: () -> Unit) {
-    val colors = remember(video.id) {
-        thumbnailPalettes[Math.floorMod(video.id.hashCode(), thumbnailPalettes.size)]
+    val colorScheme = MaterialTheme.colorScheme
+    val thumbnailBrush = remember(
+        colorScheme.primaryContainer,
+        colorScheme.tertiaryContainer
+    ) {
+        Brush.linearGradient(
+            listOf(colorScheme.primaryContainer, colorScheme.tertiaryContainer)
+        )
     }
-    val thumbnailBrush = remember(colors) { Brush.linearGradient(colors) }
     ElevatedCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(18.dp)),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = colorScheme.surface
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
-        Column {
-            Box(
+        Column(modifier = Modifier.padding(8.dp)) {
+            VideoThumbnail(
+                video = video,
+                placeholderBrush = thumbnailBrush,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(thumbnailBrush)
-            ) {
-                Text(
-                    text = "▶",
-                    modifier = Modifier.align(Alignment.Center),
-                    color = Color.White,
-                    fontSize = 42.sp
-                )
-            }
+                    .clip(RoundedCornerShape(12.dp))
+            )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colorScheme.surfaceVariant)
                     .padding(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 Surface(
                     modifier = Modifier.size(40.dp),
                     shape = CircleShape,
-                    color = colors.first()
+                    color = colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = video.creator.firstOrNull()?.toString() ?: "?",
-                            color = Color.White,
+                            color = colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -291,5 +298,46 @@ internal fun VideoCard(video: Video, onClick: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VideoThumbnail(
+    video: Video,
+    placeholderBrush: Brush,
+    modifier: Modifier = Modifier
+) {
+    val cachedBitmap = remember(video.id) {
+        BackendApi.getCachedVideoThumbnail(video.id)
+    }
+    var bitmap by remember(video.id) { mutableStateOf<Bitmap?>(cachedBitmap) }
+    var failed by remember(video.id) { mutableStateOf(false) }
+
+    LaunchedEffect(video.id) {
+        try {
+            bitmap = BackendApi.getVideoThumbnail(video.id)
+        } catch (_: IOException) {
+            failed = true
+        } catch (exception: CancellationException) {
+            throw exception
+        }
+    }
+
+    Box(
+        modifier = modifier.background(placeholderBrush),
+        contentAlignment = Alignment.Center
+    ) {
+        bitmap?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = "${video.title} thumbnail",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } ?: Text(
+            text = if (failed) "Thumbnail unavailable" else "Loading preview…",
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }

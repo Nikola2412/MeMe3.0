@@ -197,9 +197,11 @@ fun AppNavigation(
                 MemesScreen(
                     screenState = memesScreenState,
                     onMemeClick = { meme ->
-                        navController.navigate(
-                            Routes.memeDetail(meme)
-                        )
+                        if (navController.currentDestination?.route == Routes.MEMES) {
+                            navController.navigate(
+                                Routes.memeDetail(meme)
+                            )
+                        }
                     },
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = this,

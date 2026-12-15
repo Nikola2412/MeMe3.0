@@ -1,7 +1,6 @@
 package com.example.meme30.ui.screens
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -157,7 +156,7 @@ internal fun MemesScreen(
     }
 
     val memeHeaderHeight by animateDpAsState(
-        targetValue =  if (isHeaderCollapsed) 0.dp else 100.dp,
+        targetValue =  if (isHeaderCollapsed) 0.dp else 80.dp,
         label = "memeHeaderHeight",
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -189,6 +188,35 @@ internal fun MemesScreen(
         loadingMore = true
         scope.launch {
             loadPage(offset = memes.size, initialPage = false)
+        }
+    }
+
+    val reachedEnd by remember {
+        derivedStateOf {
+            visibleMemeCount > 0 &&
+                gridState.layoutInfo.visibleItemsInfo.any {
+                    it.index >= visibleMemeCount - 1
+                }
+        }
+    }
+
+    LaunchedEffect(
+        reachedEnd,
+        loadingMore,
+        loadingInitialPage,
+        hasMore,
+        pageError,
+        visibleMemeCount,
+        memes.size
+    ) {
+        if (
+            reachedEnd &&
+            !loadingMore &&
+            !loadingInitialPage &&
+            hasMore &&
+            pageError == null
+        ) {
+            requestNextPage(coroutineScope)
         }
     }
 
@@ -284,14 +312,6 @@ internal fun MemesScreen(
                                 ) {
                                     Text("Try again")
                                 }
-                            } else {
-                                Button(
-                                    onClick = {
-                                        requestNextPage(coroutineScope)
-                                    }
-                                ) {
-                                    Text("Load more memes")
-                                }
                             }
                         }
                     }
@@ -314,12 +334,12 @@ private fun MemeHeader(headerHeight: Dp) {
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
-        Text(
-            text = "A little laugh goes a long way.",
-            modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+//        Text(
+//            text = "A little laugh goes a long way.",
+//            modifier = Modifier.padding(top = 4.dp),
+//            style = MaterialTheme.typography.bodyMedium,
+//            color = MaterialTheme.colorScheme.onSurfaceVariant
+//        )
     }
 }
 
