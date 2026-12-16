@@ -14,7 +14,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -23,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -31,7 +29,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
-import com.example.meme30.ui.components.VIDEO_MINI_PLAYER_HEIGHT
 import com.example.meme30.ui.components.VideoBackdropContent
 import com.example.meme30.ui.components.VideoPlayerHost
 import com.example.meme30.ui.components.VideoPlayerState
@@ -173,7 +170,6 @@ fun AppNavigation(
         val currentRoute = backStackEntry?.destination?.route
         val isVideoDetail = isVideoDetailRoute(currentRoute)
         val expandedPlayer = isVideoDetail && !videoPlayerState.isMini
-        val miniPlayerVisible = videoPlayerState.video != null && !expandedPlayer
 
         LaunchedEffect(currentRoute, videoPlayerState.video?.id) {
             if (!isVideoDetailRoute(currentRoute) && videoPlayerState.video != null) {
@@ -210,14 +206,7 @@ fun AppNavigation(
                 navController = navController,
                 startDestination = Routes.HOME,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        bottom = if (miniPlayerVisible) {
-                            VIDEO_MINI_PLAYER_HEIGHT
-                        } else {
-                            0.dp
-                        }
-                    ),
+                    .fillMaxSize(),
 
                 // Forward navigation
                 enterTransition = {

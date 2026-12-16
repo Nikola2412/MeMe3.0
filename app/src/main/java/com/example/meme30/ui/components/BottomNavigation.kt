@@ -3,10 +3,6 @@ package com.example.meme30.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -28,9 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.meme30.R
@@ -43,38 +37,39 @@ private data class NavItem(
     val screen: Screen
 )
 
+private val navigationItems = listOf(
+    NavItem(
+        label = "Home",
+        icon = R.drawable.home_24_rounded_filled,
+        selectedIcon = R.drawable.home_24_rounded_filled,
+        screen = Screen.Home
+    ),
+    NavItem(
+        label = "Memes",
+        icon = R.drawable.rounded_sentiment_satisfied_24,
+        selectedIcon = R.drawable.rounded_sentiment_satisfied_24,
+        screen = Screen.Memes
+    ),
+    NavItem(
+        label = "User",
+        icon = R.drawable.rounded_account_circle_24,
+        selectedIcon = R.drawable.rounded_account_circle_24,
+        screen = Screen.User
+    )
+)
+
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun BottomNavigation(
     navController: NavHostController,
     isScrollVisible: Boolean
 ) {
-    val items = listOf(
-        NavItem(
-            label = "Home",
-            icon = R.drawable.home_24_rounded_filled,
-            selectedIcon = R.drawable.home_24_rounded_filled,
-            screen = Screen.Home
-        ),
-        NavItem(
-            label = "Memes",
-            icon = R.drawable.rounded_sentiment_satisfied_24,
-            selectedIcon = R.drawable.rounded_sentiment_satisfied_24,
-            screen = Screen.Memes
-        ),
-        NavItem(
-            label = "User",
-            icon = R.drawable.rounded_account_circle_24,
-            selectedIcon = R.drawable.rounded_account_circle_24,
-            screen = Screen.User
-        )
-    )
-
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val isImeVisible = WindowInsets.isImeVisible
     val isVisible =
-        !isImeVisible && isScrollVisible && items.any { currentRoute == it.screen.route }
+        !isImeVisible && isScrollVisible &&
+            navigationItems.any { currentRoute == it.screen.route }
 
     AnimatedVisibility(
         visible = isVisible,
@@ -99,26 +94,8 @@ fun BottomNavigation(
             modifier = Modifier.navigationBarsPadding(),
             containerColor = MaterialTheme.colorScheme.surface
         ) {
-            items.forEach { item ->
+            navigationItems.forEach { item ->
                 val selected = currentRoute == item.screen.route
-
-                val iconScale by animateFloatAsState(
-                    targetValue = if (selected) 1.15f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessVeryLow
-                    ),
-                    label = "iconScale"
-                )
-
-                val iconSize by animateDpAsState(
-                    targetValue = if (selected) 27.dp else 24.dp,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessVeryLow
-                    ),
-                    label = "iconSize"
-                )
 
                 NavigationBarItem(
                     selected = selected,

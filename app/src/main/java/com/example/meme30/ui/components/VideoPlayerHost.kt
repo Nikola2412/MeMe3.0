@@ -41,18 +41,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -76,11 +79,13 @@ import com.example.meme30.R
 import com.example.meme30.data.BackendApi
 import com.example.meme30.data.Video
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import java.io.IOException
 import java.util.Locale
 import kotlin.math.roundToInt
 
 internal val VIDEO_MINI_PLAYER_HEIGHT = 76.dp
+internal val VIDEO_MINI_PLAYER_BOTTOM_MARGIN = 16.dp
 
 internal typealias VideoBackdropContent =
     @Composable (AnimatedVisibilityScope) -> Unit
@@ -142,9 +147,9 @@ internal fun VideoPlayerHost(
     val mediaPlayer = remember(video.id) { MediaPlayer() }
     var playerPrepared by remember(video.id) { mutableStateOf(false) }
     var playerReleased by remember(video.id) { mutableStateOf(false) }
-    var isPlaying by remember(video.id) { mutableStateOf(false) }
+    val isPlayingState = remember(video.id) { mutableStateOf(false) }
     var durationMs by remember(video.id) { mutableIntStateOf(0) }
-    var currentPositionMs by remember(video.id) { mutableIntStateOf(0) }
+    val currentPositionState = remember(video.id) { mutableIntStateOf(0) }
     var isSeeking by remember(video.id) { mutableStateOf(false) }
     var controlsVisible by remember(video.id) { mutableStateOf(true) }
     var videoAspectRatio by remember(video.id) { mutableFloatStateOf(16f / 9f) }
@@ -195,11 +200,11 @@ internal fun VideoPlayerHost(
                 videoAspectRatio = it.videoWidth.toFloat() / it.videoHeight
             }
             it.start()
-            isPlaying = true
+            isPlayingState.value = true
         }
         mediaPlayer.setOnCompletionListener {
-            currentPositionMs = durationMs
-            isPlaying = false
+            currentPositionState.intValue = durationMs
+            isPlayingState.value = false
         }
         mediaPlayer.setOnErrorListener { _, _, _ ->
             playerState.playbackError = "Could not play this video."
@@ -231,18 +236,22 @@ internal fun VideoPlayerHost(
         if (playerPrepared) {
             while (true) {
                 if (!isSeeking) {
-                    currentPositionMs = mediaPlayer.currentPosition
+                    currentPositionState.intValue = mediaPlayer.currentPosition
                 }
-                isPlaying = mediaPlayer.isPlaying
+                isPlayingState.value = mediaPlayer.isPlaying
                 delay(250)
             }
         }
     }
 
-    LaunchedEffect(controlsVisible, isPlaying, playerPrepared, expanded) {
-        if (controlsVisible && isPlaying && playerPrepared && expanded) {
-            delay(3_000)
-            controlsVisible = false
+    LaunchedEffect(controlsVisible, playerPrepared, expanded) {
+        if (controlsVisible && playerPrepared && expanded) {
+            snapshotFlow { isPlayingState.value }.collectLatest { isPlaying ->
+                if (isPlaying) {
+                    delay(3_000)
+                    controlsVisible = false
+                }
+            }
         }
     }
 
@@ -271,7 +280,10 @@ internal fun VideoPlayerHost(
         var isDragging by remember(video.id) { mutableStateOf(false) }
         val density = LocalDensity.current
         val travelDistancePx = with(density) {
-            (maxHeight - VIDEO_MINI_PLAYER_HEIGHT).toPx().coerceAtLeast(1f)
+            (
+                    maxHeight - VIDEO_MINI_PLAYER_HEIGHT -
+                            VIDEO_MINI_PLAYER_BOTTOM_MARGIN
+                    ).toPx().coerceAtLeast(1f)
         }
         val expandedWidth = maxWidth
         val standardExpandedHeight = expandedWidth * (9f / 16f)
@@ -280,7 +292,7 @@ internal fun VideoPlayerHost(
         }
         val expandedHeight =
             standardExpandedHeight + (maxHeight - standardExpandedHeight) *
-                fullscreenProgress
+                    fullscreenProgress
         val expandedVideoWidth = minOf(expandedWidth, expandedHeight * videoAspectRatio)
         val expandedVideoHeight = expandedVideoWidth / videoAspectRatio
         val miniVideoWidth = minOf(120.dp, VIDEO_MINI_PLAYER_HEIGHT * videoAspectRatio)
@@ -291,7 +303,10 @@ internal fun VideoPlayerHost(
             fullscreenDragOffsetPx.toDp() * (1f - progress)
         }
         val playerOffset =
-            (maxHeight - VIDEO_MINI_PLAYER_HEIGHT) * progress + fullscreenDragOffset
+            (
+                    maxHeight - VIDEO_MINI_PLAYER_HEIGHT -
+                            VIDEO_MINI_PLAYER_BOTTOM_MARGIN
+                    ) * progress + fullscreenDragOffset
         val playerHorizontalMargin = 8.dp * progress
         val videoWidth =
             expandedVideoWidth + (miniVideoWidth - expandedVideoWidth) * progress
@@ -299,14 +314,14 @@ internal fun VideoPlayerHost(
             expandedVideoHeight + (miniVideoHeight - expandedVideoHeight) * progress
         val videoOffsetX =
             (expandedWidth - expandedVideoWidth) / 2 +
-                (8.dp + (120.dp - miniVideoWidth) / 2 -
-                    (expandedWidth - expandedVideoWidth) / 2) * progress
+                    (8.dp + (120.dp - miniVideoWidth) / 2 -
+                            (expandedWidth - expandedVideoWidth) / 2) * progress
         val videoOffsetY =
             (expandedHeight - expandedVideoHeight) / 2 +
-                ((VIDEO_MINI_PLAYER_HEIGHT - miniVideoHeight) / 2 -
-                    (expandedHeight - expandedVideoHeight) / 2) * progress
+                    ((VIDEO_MINI_PLAYER_HEIGHT - miniVideoHeight) / 2 -
+                            (expandedHeight - expandedVideoHeight) / 2) * progress
         val playerBackground = lerp(Color.Black, colorScheme.surface, progress)
-        val miniControlsAlpha = progress
+        val miniControlsAlpha = progress.coerceIn(0f, 1f)
 
         LaunchedEffect(expanded, isDragging) {
             if (!isDragging) {
@@ -318,8 +333,8 @@ internal fun VideoPlayerHost(
                         stiffness = Spring.StiffnessVeryLow
                     )
                 ) {
-                    progress = value.coerceIn(0f, 1f)
-                    playerState.transitionProgress = progress
+                    progress = if (expanded) value.coerceAtLeast(0f) else value
+                    playerState.transitionProgress = progress.coerceIn(0f, 1f)
                 }
             }
         }
@@ -387,7 +402,7 @@ internal fun VideoPlayerHost(
                                 change.consume()
                                 fullscreenProgress =
                                     (dragStartProgress -
-                                        totalVerticalDrag / fullscreenTravelDistancePx)
+                                            totalVerticalDrag / fullscreenTravelDistancePx)
                                         .coerceIn(0f, 1f)
                                 fullscreenDragOffsetPx =
                                     dragStartOffsetPx + totalVerticalDrag
@@ -463,7 +478,7 @@ internal fun VideoPlayerHost(
                                         isDragging = true
                                         playerState.showBackdrop =
                                             expanded &&
-                                                playerState.backdropContent != null
+                                                    playerState.backdropContent != null
                                     }
                                 }
                                 if (draggingTowardOtherState) {
@@ -492,9 +507,15 @@ internal fun VideoPlayerHost(
                 key(video.id) {
                     AndroidView(
                         modifier = Modifier
-                            .offset(x = videoOffsetX, y = videoOffsetY)
-                            .width(videoWidth)
-                            .height(videoHeight),
+                            .width(expandedVideoWidth)
+                            .height(expandedVideoHeight)
+                            .graphicsLayer {
+                                scaleX = videoWidth / expandedVideoWidth
+                                scaleY = videoHeight / expandedVideoHeight
+                                translationX = videoOffsetX.toPx()
+                                translationY = videoOffsetY.toPx()
+                                transformOrigin = TransformOrigin(0f, 0f)
+                            },
                         factory = {
                             TextureView(context).apply {
                                 surfaceTextureListener =
@@ -529,9 +550,9 @@ internal fun VideoPlayerHost(
                                         ) = Unit
                                     }
                                 surfaceTexture?.let(attachSurface)
-                                    setOnClickListener {
-                                        controlsVisible = !controlsVisible
-                                    }
+                                setOnClickListener {
+                                    controlsVisible = !controlsVisible
+                                }
                             }
                         },
                         update = { view ->
@@ -552,37 +573,37 @@ internal fun VideoPlayerHost(
 
                 if (expanded && controlsVisible && progress < 0.995f) {
                     PlayerControls(
-                        isPlaying = isPlaying,
+                        isPlayingState = isPlayingState,
                         isPrepared = playerPrepared,
-                        currentPositionMs = currentPositionMs,
+                        currentPositionState = currentPositionState,
                         durationMs = durationMs,
                         isFullscreen = playerState.isFullscreen,
                         onPlayPause = {
                             if (playerPrepared) {
                                 if (mediaPlayer.isPlaying) {
                                     mediaPlayer.pause()
-                                    isPlaying = false
+                                    isPlayingState.value = false
                                 } else {
                                     mediaPlayer.start()
-                                    isPlaying = true
+                                    isPlayingState.value = true
                                 }
                             }
                         },
                         onSeekStart = { isSeeking = true },
-                        onSeek = { currentPositionMs = it },
+                        onSeek = { currentPositionState.intValue = it },
                         onSeekFinished = {
                             if (playerPrepared) {
-                                mediaPlayer.seekTo(currentPositionMs)
+                                mediaPlayer.seekTo(currentPositionState.intValue)
                             }
                             isSeeking = false
                         },
                         onSkip = { offset ->
                             if (playerPrepared) {
                                 val position = (
-                                    mediaPlayer.currentPosition + offset
-                                ).coerceIn(0, durationMs)
+                                        mediaPlayer.currentPosition + offset
+                                        ).coerceIn(0, durationMs)
                                 mediaPlayer.seekTo(position)
-                                currentPositionMs = position
+                                currentPositionState.intValue = position
                             }
                         },
                         onToggleFullscreen = {
@@ -642,9 +663,9 @@ internal fun VideoPlayerHost(
 
 @Composable
 private fun PlayerControls(
-    isPlaying: Boolean,
+    isPlayingState: State<Boolean>,
     isPrepared: Boolean,
-    currentPositionMs: Int,
+    currentPositionState: State<Int>,
     durationMs: Int,
     isFullscreen: Boolean,
     onPlayPause: () -> Unit,
@@ -655,6 +676,8 @@ private fun PlayerControls(
     onToggleFullscreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isPlaying by isPlayingState
+    val currentPositionMs by currentPositionState
     val safeDuration = durationMs.coerceAtLeast(1)
     Box(
         modifier = modifier.background(
