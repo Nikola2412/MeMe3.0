@@ -223,14 +223,6 @@ private fun HomeHeader(navController: NavHostController, homeHeaderHeight: Dp) {
 @Composable
 internal fun VideoCard(video: Video, onClick: () -> Unit) {
     val colorScheme = MaterialTheme.colorScheme
-    val thumbnailBrush = remember(
-        colorScheme.primaryContainer,
-        colorScheme.tertiaryContainer
-    ) {
-        Brush.linearGradient(
-            listOf(colorScheme.primaryContainer, colorScheme.tertiaryContainer)
-        )
-    }
     ElevatedCard(
         onClick = onClick,
         modifier = Modifier
@@ -245,7 +237,6 @@ internal fun VideoCard(video: Video, onClick: () -> Unit) {
         Column(modifier = Modifier.padding(8.dp)) {
             VideoThumbnail(
                 video = video,
-                placeholderBrush = thumbnailBrush,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
@@ -302,11 +293,19 @@ internal fun VideoCard(video: Video, onClick: () -> Unit) {
 }
 
 @Composable
-private fun VideoThumbnail(
+internal fun VideoThumbnail(
     video: Video,
-    placeholderBrush: Brush,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val placeholderBrush = remember(
+        colorScheme.primaryContainer,
+        colorScheme.tertiaryContainer
+    ) {
+        Brush.linearGradient(
+            listOf(colorScheme.primaryContainer, colorScheme.tertiaryContainer)
+        )
+    }
     val cachedBitmap = remember(video.id) {
         BackendApi.getCachedVideoThumbnail(video.id)
     }

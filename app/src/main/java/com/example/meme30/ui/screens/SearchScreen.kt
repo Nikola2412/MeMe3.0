@@ -22,8 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -59,19 +59,31 @@ import kotlinx.coroutines.CancellationException
 import org.json.JSONException
 import java.io.IOException
 
+internal class SearchScreenState {
+    val query = mutableStateOf("")
+    val videos = mutableStateOf<List<Video>>(emptyList())
+    val loading = mutableStateOf(true)
+    val errorMessage = mutableStateOf<String?>(null)
+    val reloadKey = mutableIntStateOf(0)
+    val initialLoadComplete = mutableStateOf(false)
+    val listState = LazyListState()
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SearchScreen(
+internal fun SearchScreen(
     navController: NavHostController,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    screenState: SearchScreenState
 ) {
-    var query by remember { mutableStateOf("") }
-    var videos by remember { mutableStateOf<List<Video>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var reloadKey by remember { mutableIntStateOf(0) }
+    var query by screenState.query
+    var videos by screenState.videos
+    var loading by screenState.loading
+    var errorMessage by screenState.errorMessage
+    var reloadKey by screenState.reloadKey
+    var initialLoadComplete by screenState.initialLoadComplete
     val focusManager = LocalFocusManager.current
-    val listState = rememberLazyListState()
+    val listState = screenState.listState
     val isImeVisible = WindowInsets.isImeVisible
     var isSearchFieldFocused by remember { mutableStateOf(false) }
     var wasImeVisible by remember { mutableStateOf(false) }
@@ -115,6 +127,7 @@ fun SearchScreen(
     }
 
     LaunchedEffect(reloadKey) {
+        if (initialLoadComplete) return@LaunchedEffect
         animatedVisibilityScope.awaitEnterTransition()
         loading = true
         errorMessage = null
@@ -129,6 +142,7 @@ fun SearchScreen(
         } finally {
             loading = false
         }
+        initialLoadComplete = true
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -209,7 +223,10 @@ fun SearchScreen(
             ) {
                 Text(errorMessage.orEmpty(), color = MaterialTheme.colorScheme.error)
                 Button(
-                    onClick = { reloadKey++ },
+                    onClick = {
+                        initialLoadComplete = false
+                        reloadKey++
+                    },
                     modifier = Modifier.padding(top = 12.dp)
                 ) {
                     Text("Try again")

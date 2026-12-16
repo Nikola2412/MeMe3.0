@@ -20,6 +20,7 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.MeMe30"
+            android:configChanges="orientation|screenSize|smallestScreenSize"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
