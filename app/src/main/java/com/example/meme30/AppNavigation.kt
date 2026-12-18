@@ -1,15 +1,17 @@
 
 package com.example.meme30
 
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
@@ -88,12 +90,11 @@ private fun isVideoDetailRoute(route: String?): Boolean =
 private fun enterPage(
     fromRoute: String?,
     toRoute: String?,
-    fallback: EnterTransition
 ): EnterTransition {
-    val from = routeIndex(fromRoute) ?: return fallback
-    val to = routeIndex(toRoute) ?: return fallback
+    val from = routeIndex(fromRoute) ?: return EnterTransition.None
+    val to = routeIndex(toRoute) ?: return EnterTransition.None
 
-    if (from == to) return fallback
+    if (from == to) return EnterTransition.None
 
     if (isVideoDetailRoute(fromRoute) || isVideoDetailRoute(toRoute)) {
         return fadeIn(
@@ -113,8 +114,14 @@ private fun enterPage(
             if (to > from) width / 2 else -width / 2
         }
     ) + fadeIn(
-        animationSpec = tween(
+        animationSpec = tween (
             durationMillis = TRANSITION_DURATION / 2
+        )
+    ) + scaleIn(
+        initialScale = 1.2f,
+        animationSpec = tween(
+            durationMillis = TRANSITION_DURATION,
+            easing = NavigationEasing
         )
     )
 }
@@ -122,12 +129,11 @@ private fun enterPage(
 private fun exitPage(
     fromRoute: String?,
     toRoute: String?,
-    fallback: ExitTransition
 ): ExitTransition {
-    val from = routeIndex(fromRoute) ?: return fallback
-    val to = routeIndex(toRoute) ?: return fallback
+    val from = routeIndex(fromRoute) ?: return ExitTransition.None
+    val to = routeIndex(toRoute) ?: return ExitTransition.None
 
-    if (from == to) return fallback
+    if (from == to) return ExitTransition.None
 
     if (isVideoDetailRoute(fromRoute) || isVideoDetailRoute(toRoute)) {
         return fadeOut(
@@ -150,10 +156,13 @@ private fun exitPage(
         animationSpec = tween(
             durationMillis = TRANSITION_DURATION / 2
         )
+    ) + scaleOut(
+        animationSpec = tween(
+            durationMillis = TRANSITION_DURATION
+        )
     )
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavigation(
     navController: NavHostController,
@@ -213,7 +222,6 @@ fun AppNavigation(
                     enterPage(
                         initialState.destination.route,
                         targetState.destination.route,
-                        EnterTransition.None
                     )
                 },
 
@@ -221,7 +229,6 @@ fun AppNavigation(
                     exitPage(
                         initialState.destination.route,
                         targetState.destination.route,
-                        ExitTransition.None
                     )
                 },
 
@@ -230,7 +237,6 @@ fun AppNavigation(
                     enterPage(
                         initialState.destination.route,
                         targetState.destination.route,
-                        EnterTransition.None
                     )
                 },
 
@@ -238,7 +244,6 @@ fun AppNavigation(
                     exitPage(
                         initialState.destination.route,
                         targetState.destination.route,
-                        ExitTransition.None
                     )
                 },
 
@@ -247,7 +252,6 @@ fun AppNavigation(
                     enterPage(
                         initialState.destination.route,
                         targetState.destination.route,
-                        EnterTransition.None
                     )
                 },
 
@@ -255,7 +259,6 @@ fun AppNavigation(
                     exitPage(
                         initialState.destination.route,
                         targetState.destination.route,
-                        ExitTransition.None
                     )
                 }
             ) {
